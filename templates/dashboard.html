@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Dashboard | Co-Rider</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- PWA Setup -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/static/service-worker.js').then(registration => {
+            console.log('SW registered: ', registration);
+          }).catch(registrationError => {
+            console.log('SW registration failed: ', registrationError);
+          });
+        });
+      }
+    </script>
+</head>
+
+
+<body>
+
+    <div class="container">
+        <!-- Navigation -->
+        <div class="dashboard-nav fade-in">
+            <h2>👋 Welcome, {{ name }}!</h2>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                {% if verified %}
+                <span class="status-verified"
+                    style="background: #e8f5e9; color: #2e7d32; padding: 5px 12px; border-radius: 20px; font-size: 0.8em; font-weight: bold; border: 1px solid #c8e6c9;">✅
+                    Verified Account</span>
+                {% else %}
+                <a href="/verify" class="status-unverified"
+                    style="background: #fff3e0; color: #ef6c00; padding: 5px 12px; border-radius: 20px; font-size: 0.8em; font-weight: bold; border: 1px solid #ffe0b2; text-decoration: none;">⚠️
+                    Unverified (Verify Now)</a>
+                {% endif %}
+            </div>
+            <div class="nav-links">
+                <a href="/" class="btn btn-secondary" style="background-color: #3949ab; color: white;">🏠 Home</a>
+                <a href="/wallet" class="btn btn-secondary" style="background-color: #00796B; color: white;">💳 Wallet (Rs. {{ balance }})</a>
+                {% if role == 'admin' %}
+                <a href="/admin" class="btn btn-secondary" style="background-color: #212121; color: white;">🛡️ Admin</a>
+                {% endif %}
+                <a href="/post_ride" class="btn btn-primary" {% if not verified
+                    %}style="opacity: 0.6; cursor: not-allowed;"
+                    onclick="alert('Please verify your account to post a ride.'); return false;" {% endif %}>+ Offer
+                    Ride</a>
+                <a href="/logout" style="color: #d32f2f; margin-left: 10px;">Logout</a>
+            </div>
+        </div>
+
+        <!-- Success Message -->
+        <div id="success-alert"
+            style="display: none; background: #d4edda; color: #155724; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #c3e6cb;">
+            Request Sent Successfully! ⏳ Waiting for driver approval.
+        </div>
+        <script>
+            // Check URL params for success flag
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('success') === 'request_sent') {
+                document.getElementById('success-alert').style.display = 'block';
+                // Remove param from URL to clean up
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        </script>
+
+        <h3>📅 Available Rides</h3>
+
+        <div class="ride-grid fade-in">
+            {% if rides %}
+            {% for ride in rides %}
+            <div class="card ride-card">
+                <span class="ride-price">Rs. {{ ride.price }}</span>
+                <h4 style="margin-bottom: 5px;">
+                    {% if ride.vehicle_type == 'Bike' %}🏍️{% else %}🚗{% endif %}
+                    {{ ride.start_location }} ➝ {{ ride.end_location }}
+                </h4>
+                <p style="color: #666; margin-bottom: 5px;">📅 {{ ride.date_time }}</p>
+                <div
+                    style="display: flex; justify-content: space-between; color: #555; font-size: 0.9em; margin-bottom: 15px;">
+                    <span>📄 Reg: <strong>{{ ride.vehicle_reg_no }}</strong></span>
+                    <span>💺 Seats: <strong>{{ ride.seats_available }}</strong></span>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+
+                    <!-- Actions based on role -->
+                    {% if session['user_id'] == ride.driver_id %}
+                    <!-- Driver View -->
+                    {% if ride.status == 'in_progress' %}
+                    <a href="/track_ride/{{ ride.ride_id }}" class="btn btn-secondary"
+                        style="background-color: #ff9800; margin-right: 5px;">📍 Tracking</a>
+                    <a href="/chat/{{ ride.ride_id }}" class="btn btn-secondary" style="background-color: #BC8E5C;">💬
+                        Chat</a>
+                    {% else %}
+                    <a href="/chat/{{ ride.ride_id }}" class="btn btn-secondary"
+                        style="background-color: #BC8E5C; margin-right: 5px;">💬 Chat</a>
+                    <a href="/start_ride/{{ ride.ride_id }}" class="btn btn-primary" style="margin-right: 5px;">▶ Start
+                        Ride</a>
+                    <a href="/manage_bookings/{{ ride.ride_id }}" class="btn btn-secondary"
+                        style="background-color: #607D8B;">📝 Requests</a>
+                    {% endif %}
+                    {% else %}
+                    <!-- Passenger View -->
+                    {% if ride.status == 'in_progress' %}
+                    <a href="/track_ride/{{ ride.ride_id }}" class="btn btn-secondary"
+                        style="background-color: #ff9800; margin-right: 5px;">📍 Track</a>
+                    <a href="/chat/{{ ride.ride_id }}" class="btn btn-secondary" style="background-color: #BC8E5C;">💬
+                        Chat</a>
+                    {% else %}
+                    <a href="/chat/{{ ride.ride_id }}" class="btn btn-secondary"
+                        style="background-color: #BC8E5C; margin-right: 5px;">💬 Chat</a>
+                    <span class="status-verified">✅ Verified Driver</span>
+                    <form action="/book_ride" method="POST" style="margin: 0; display: flex; gap: 5px; align-items: center;">
+                        <input type="hidden" name="ride_id" value="{{ ride.ride_id }}">
+                        <input type="number" name="seats_booked" value="1" min="1" max="{{ ride.seats_available }}" style="width: 50px; padding: 5px; border: 1px solid #ddd; border-radius: 4px;">
+                        <button type="submit" class="btn btn-secondary"
+                            style="padding: 5px 15px; font-size: 0.9rem;">Request Seat</button>
+                    </form>
+                    {% endif %}
+                    {% endif %}
+
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="card" style="grid-column: 1 / -1; text-align: center;">
+                <p>No rides available right now.</p>
+                <a href="/post_ride" class="btn btn-primary" style="margin-top: 10px;">Be the first to offer one!</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</body>
+
+</html>

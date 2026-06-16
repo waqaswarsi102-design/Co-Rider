@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Identity | Co-Rider</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- PWA Setup -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/static/service-worker.js').then(registration => {
+            console.log('SW registered: ', registration);
+          }).catch(registrationError => {
+            console.log('SW registration failed: ', registrationError);
+          });
+        });
+      }
+    </script>
+</head>
+
+
+<body>
+    <div id="loading-overlay" style="display: none;">
+        <div style="text-align: center;">
+            <div class="spinner"></div>
+            <h3 style="margin-top: 15px;">Verifying & Watermarking...</h3>
+            <p>Please wait while we process your documents.</p>
+        </div>
+    </div>
+
+    <div class="container fade-in">
+        <div class="card" style="max-width: 500px; margin: 50px auto;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h2>🛡️ Identity Verification</h2>
+                <p>Verify your account to post or book rides safely.</p>
+            </div>
+
+            <form action="/verify" method="POST" enctype="multipart/form-data" onsubmit="showLoading()">
+                <div class="file-upload-group">
+                    <label>Upload CNIC Front:</label>
+                    <input type="file" name="cnic_image" accept="image/*" required>
+                </div>
+                <div class="file-upload-group">
+                    <label>Upload Selfie:</label>
+                    <input type="file" name="selfie_image" accept="image/*" required>
+                </div>
+                <div class="file-upload-group">
+                    <label>Driving License (Required for Drivers):</label>
+                    <input type="file" name="license_image" accept="image/*">
+                </div>
+
+                <div
+                    style="background: #e7f3ff; color: #004085; padding: 10px; border-radius: 8px; font-size: 0.85em; margin-bottom: 15px;">
+                    🛡️ <strong>Security Feature:</strong> All your documents will be watermarked with "Co Rider" to
+                    prevent unauthorized use.
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Verify Documents</button>
+            </form>
+
+            <div style="text-align: center; margin-top: 15px;">
+                <a href="/dashboard" style="color: #777; text-decoration: none;">&larr; Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showLoading() {
+            document.getElementById('loading-overlay').style.display = 'flex';
+        }
+    </script>
+</body>
+
+</html>

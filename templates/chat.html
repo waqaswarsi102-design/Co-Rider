@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Chat | Co-Rider</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 80vh;
+            max-width: 600px;
+            margin: 20px auto;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 15px;
+            background: #4CAF50;
+            color: white;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #f9f9f9;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            margin-bottom: 10px;
+            padding: 10px 15px;
+            border-radius: 18px;
+            font-size: 0.95em;
+            position: relative;
+        }
+
+        .message-sent {
+            background-color: #e3f2fd;
+            color: #333;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-received {
+            background-color: #ffffff;
+            border: 1px solid #eee;
+            color: #333;
+            margin-right: auto;
+            border-bottom-left-radius: 4px;
+        }
+
+        .sender-name {
+            font-size: 0.75em;
+            color: #888;
+            margin-bottom: 3px;
+            display: block;
+        }
+
+        .chat-input {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            outline: none;
+        }
+
+        .chat-input button {
+            background: #BC8E5C;
+            /* Brownish Accent */
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .chat-input button:hover {
+            background: #A07648;
+        }
+    </style>
+
+    <!-- PWA Setup -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/static/service-worker.js').then(registration => {
+            console.log('SW registered: ', registration);
+          }).catch(registrationError => {
+            console.log('SW registration failed: ', registrationError);
+          });
+        });
+      }
+    </script>
+</head>
+
+
+<body>
+
+    <div class="chat-container fade-in">
+        <div class="chat-header">
+            <h3>💬 Trip Chat</h3>
+            <span style="font-size: 0.8em;">Ride #{{ ride.ride_id }} • {{ ride.start_location }} ➝ {{ ride.end_location
+                }}</span>
+        </div>
+
+        <div class="chat-messages" id="messages-box">
+            <!-- Messages will load here -->
+            <p style="text-align:center; color:#999;">Loading messages...</p>
+        </div>
+
+        <div class="chat-input">
+            <input type="text" id="message-content" placeholder="Type a message..." onkeypress="handleEnter(event)">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+
+        <div style="text-align: center; padding: 10px;">
+            <a href="/dashboard" style="color: #666; text-decoration: none;">&larr; Back to Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        const RIDE_ID = {{ ride.ride_id }};
+        const CURRENT_USER_ID = {{ current_user_id }};
+        const messagesBox = document.getElementById('messages-box');
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('message-content');
+            const content = input.value.trim();
+            if (!content) return;
+
+            await fetch(`/api/messages/${RIDE_ID}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: content })
+            });
+
+            input.value = '';
+            fetchMessages(); // Refresh immediately
+        }
+
+        async function fetchMessages() {
+            try {
+                const response = await fetch(`/api/messages/${RIDE_ID}`);
+                const messages = await response.json();
+
+                messagesBox.innerHTML = '';
+                messages.forEach(msg => {
+                    const isMe = msg.sender_id === CURRENT_USER_ID;
+                    const div = document.createElement('div');
+                    div.className = `message-bubble ${isMe ? 'message-sent' : 'message-received'}`;
+
+                    div.innerHTML = `
+                        <span class="sender-name">${isMe ? 'You' : msg.full_name}</span>
+                        ${msg.content}
+                    `;
+                    messagesBox.appendChild(div);
+                });
+
+                // Auto-scroll to bottom
+                messagesBox.scrollTop = messagesBox.scrollHeight;
+            } catch (err) {
+                console.error("Error fetching messages:", err);
+            }
+        }
+
+        // Poll every 2 seconds
+        setInterval(fetchMessages, 2000);
+        fetchMessages(); // Initial load
+    </script>
+
+</body>
+
+</html>

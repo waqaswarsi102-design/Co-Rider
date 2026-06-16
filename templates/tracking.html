@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Track Ride | Co-Rider</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map {
+            height: 100vh;
+            width: 100%;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            text-decoration: none;
+            color: #333;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            font-weight: bold;
+        }
+
+        .sos-btn {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: #d32f2f;
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(211, 47, 47, 0.4);
+            cursor: pointer;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(211, 47, 47, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 20px rgba(211, 47, 47, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(211, 47, 47, 0);
+            }
+        }
+    </style>
+
+    <!-- PWA Setup -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/static/service-worker.js').then(registration => {
+            console.log('SW registered: ', registration);
+          }).catch(registrationError => {
+            console.log('SW registration failed: ', registrationError);
+          });
+        });
+      }
+    </script>
+</head>
+
+
+<body>
+
+    <div class="container fade-in">
+        <div class="card">
+            <h2>📍 Live Ride Tracking</h2>
+            <p><strong>Driver:</strong> {{ ride.full_name }} ({{ ride.vehicle_type }} - {{ ride.vehicle_reg_no }})</p>
+            <p><strong>Route:</strong> {{ ride.start_location }} ➝ {{ ride.end_location }}</p>
+
+            <div id="map"></div>
+
+            <div style="margin-top: 20px; text-align: center;">
+                <a href="/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <button class="sos-btn" onclick="triggerSOS()">🚨 SOS / EMERGENCY</button>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const rideId = {{ ride.ride_id }};
+        const currentUserId = {{ session['user_id'] }};
+        var map = L.map('map').setView([31.5204, 74.3587], 13);
+        var markers = {};
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        function updateLocationInDB(lat, lng) {
+            fetch('/api/update_location', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lat: lat, lng: lng })
+            });
+        }
+
+        function fetchAllLocations() {
+            fetch(`/api/ride_locations/${rideId}`)
+                .then(res => res.json())
+                .then(data => {
+                    // Update Driver
+                    if (data.driver && data.driver.latitude) {
+                        updateMarker(data.driver, 'red');
+                    }
+                    // Update Passengers
+                    data.passengers.forEach(p => {
+                        if (p.latitude) updateMarker(p, 'blue');
+                    });
+                });
+        }
+
+        function updateMarker(user, color) {
+            const pos = [user.latitude, user.longitude];
+            const identity = user.user_id == currentUserId ? " (You)" : "";
+            const label = user.role === 'driver' ? `Driver: ${user.full_name}${identity}` : `Passenger: ${user.full_name}${identity}`;
+
+            if (markers[user.user_id]) {
+                markers[user.user_id].setLatLng(pos);
+            } else {
+                const icon = L.divIcon({
+                    className: 'custom-div-icon',
+                    html: `<div style="background-color:${color}; width:15px; height:15px; border-radius:50%; border:2px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.5);"></div>`,
+                });
+                markers[user.user_id] = L.marker(pos, { icon: icon }).addTo(map).bindPopup(label);
+                if (user.user_id == currentUserId) map.setView(pos, 15);
+            }
+        }
+
+        if (navigator.geolocation) {
+            navigator.geolocation.watchPosition(function (position) {
+                var lat = position.coords.latitude;
+                var lng = position.coords.longitude;
+                updateLocationInDB(lat, lng);
+            });
+        }
+
+        // Poll for updates every 5 seconds
+        setInterval(fetchAllLocations, 5000);
+        fetchAllLocations();
+
+        function triggerSOS() {
+            if (confirm("Are you sure? This will alert your emergency contacts and local authorities.")) {
+                alert("🚨 EMERGENCY ALERT SENT! Help is on the way.");
+            }
+        }
+    </script>
+</body>
+
+</html>

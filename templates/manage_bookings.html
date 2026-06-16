@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Manage Bookings | Co-Rider</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- PWA Setup -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/static/service-worker.js').then(registration => {
+            console.log('SW registered: ', registration);
+          }).catch(registrationError => {
+            console.log('SW registration failed: ', registrationError);
+          });
+        });
+      }
+    </script>
+</head>
+
+
+<body>
+
+    <div class="container fade-in">
+        <div class="card">
+            <h2>📝 Manage Requests</h2>
+            <p style="color: #666;">Ride: <strong>{{ ride.start_location }} ➝ {{ ride.end_location }}</strong></p>
+            <p>Seats Left: <strong>{{ ride.seats_available }}</strong></p>
+
+            <h3 style="margin-top: 20px;">Pending Requests</h3>
+
+            {% if bookings %}
+            <ul style="list-style: none; padding: 0;">
+                {% for booking in bookings %}
+                <li
+                    style="background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong>{{ booking.full_name }}</strong> <span class="badge" style="background:#e0f7fa; color:#006064; padding:2px 8px; border-radius:12px; font-size:0.8em; margin-left:5px;">💺 {{ booking.seats_booked }} Seat(s)</span>
+                        <div style="font-size: 0.9em; color: #555;">
+                            {{ booking.email }}
+                            {% if booking.is_verified %} <span style="color: green;">(Verified Identity ✅)</span>{%
+                            endif %}
+                        </div>
+                        <div style="font-size: 0.85em; color: #ff9800; margin-top: 5px;">
+                            🧭 Route Deviation: +1.2 km (+5 mins) <em>(Mock estimate)</em>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <a href="/update_booking/{{ booking.booking_id }}/accept" class="btn btn-primary"
+                            style="padding: 5px 15px;">Accept ✅</a>
+                        <a href="/update_booking/{{ booking.booking_id }}/reject" class="btn btn-secondary"
+                            style="padding: 5px 15px; background: #e57373;">Reject ❌</a>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div style="text-align: center; padding: 30px; color: #777;">
+                <p>No pending requests at the moment.</p>
+            </div>
+            {% endif %}
+
+            <div style="text-align: center; margin-top: 20px;">
+                <a href="/dashboard" style="color: var(--primary-color); text-decoration: none;">&larr; Back to
+                    Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Post Ride | Co-Rider</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- PWA Setup -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/static/service-worker.js').then(registration => {
+            console.log('SW registered: ', registration);
+          }).catch(registrationError => {
+            console.log('SW registration failed: ', registrationError);
+          });
+        });
+      }
+    </script>
+</head>
+
+
+<body>
+    <div class="container fade-in">
+        <div class="card" style="max-width: 600px; margin: 0 auto;">
+            <h2 style="color: var(--primary-dark); margin-bottom: 20px;">🚗 Offer a Ride</h2>
+
+            <form action="/post_ride" method="POST">
+                <label>Start Location</label>
+                <input type="text" name="start" placeholder="e.g. Liberty Market" required>
+
+                <label>End Location</label>
+                <input type="text" name="end" placeholder="e.g. DHA Phase 5" required>
+
+                <label>Waypoints (Optional)</label>
+                <input type="text" name="waypoints" placeholder="e.g. Kalma Chowk, Barkat Market">
+
+                <label>Date & Time</label>
+                <input type="datetime-local" name="time" required>
+
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px; border: 1px dashed #4CAF50; padding: 10px; border-radius: 12px; background: #e8f5e9;">
+                    <input type="checkbox" name="is_recurring" id="is_recurring" value="1" style="width: auto; margin: 0;" onchange="document.getElementById('recurring_days_div').style.display = this.checked ? 'block' : 'none'">
+                    <label for="is_recurring" style="color: #2E7D32; font-weight: 600; cursor: pointer; margin: 0;">🔁 Recurring Ride</label>
+                </div>
+                <div id="recurring_days_div" style="display: none; margin-bottom: 15px;">
+                    <label>Recurring Days (e.g., Mon, Tue, Wed)</label>
+                    <input type="text" name="recurring_days" placeholder="Mon, Tue, Wed, Thu, Fri">
+                </div>
+
+                <label>Vehicle Registration No</label>
+                <input type="text" name="vehicle_reg" placeholder="e.g. LE-1234" required>
+
+                <div style="display: flex; gap: 15px;">
+                    <div style="flex: 1;">
+                        <label>Vehicle Type</label>
+                        <select name="vehicle_type"
+                            style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 12px; margin-top: 8px;">
+                            <option value="Car">Car 🚗</option>
+                            <option value="Bike">Bike 🏍️</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Total Number of Seats</label>
+                        <input type="number" name="total_seats" placeholder="e.g. 3" min="1" required>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 15px;">
+                    <div style="flex: 1;">
+                        <label>Total Estimation Cost (PKR)</label>
+                        <input type="number" name="total_cost" placeholder="1000" required>
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Toll Cost (PKR)</label>
+                        <input type="number" name="toll_cost" placeholder="e.g. 50" value="0">
+                    </div>
+                </div>
+
+                <p style="font-size: 0.85em; color: #666; margin-top: -5px; margin-bottom: 20px;">
+                    💡 The algorithm will divide total cost (including toll) equally among all seats.
+                </p>
+
+                <button type="submit" class="btn btn-primary btn-block">Post Ride</button>
+            </form>
+
+            <div style="text-align: center; margin-top: 15px;">
+                <a href="/dashboard" style="color: var(--text-light); text-decoration: none;">&larr; Back to
+                    Dashboard</a>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

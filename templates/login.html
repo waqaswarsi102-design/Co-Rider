@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Co-Rider | Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- PWA Setup -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/static/service-worker.js').then(registration => {
+            console.log('SW registered: ', registration);
+          }).catch(registrationError => {
+            console.log('SW registration failed: ', registrationError);
+          });
+        });
+      }
+    </script>
+</head>
+
+
+<body>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" style="display: none;">
+        <div style="text-align: center;">
+            <div class="spinner"></div>
+            <h3 style="margin-top: 15px;">Verifying Identity with AI...</h3>
+            <p>Please wait while we check your CNIC and Selfie.</p>
+        </div>
+    </div>
+
+    <div class="auth-container">
+        <div class="card auth-box fade-in">
+            <div class="auth-header">
+                <h2>Co-Rider 🚕</h2>
+                <p>Ride Sharing Made Safe</p>
+            </div>
+
+            <!-- Login Form -->
+            <div id="login-box">
+                {% if request.args.get('reset_success') %}
+                <div style="background: #d4edda; color: #155724; padding: 10px; border-radius: 8px; font-size: 0.9em; margin-bottom: 15px;">
+                    ✅ Password has been successfully reset. Please log in with your new password.
+                </div>
+                {% endif %}
+                <form action="/login" method="POST">
+                    <label>Email Address</label>
+                    <input type="email" name="email" placeholder="enter your email" required>
+
+                    <label>Password</label>
+                    <input type="password" name="password" placeholder="••••••••" required>
+                    
+                    <div style="text-align: right; margin-top: -10px; margin-bottom: 15px;">
+                        <a href="/forgot_password" style="font-size: 0.85em; color: #007bff; text-decoration: none;">Forgot Password?</a>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">Login</button>
+                </form>
+                <div class="toggle-text">
+                    New here? <a onclick="showRegister()">Create an Account</a>
+                </div>
+            </div>
+
+            <div id="register-box" style="display: none;">
+                <form action="/register" method="POST" enctype="multipart/form-data">
+                    <label>Full Name</label>
+                    <input type="text" name="full_name" placeholder="John Doe" required>
+
+                    <div class="input-group">
+                        <input type="email" name="email" placeholder="Email Address" required>
+                    </div>
+                    <div class="input-group">
+                        <select name="gender" required
+                            style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; background: white;">
+                            <option value="" disabled selected>Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" name="password" placeholder="Password" required>
+                    </div>
+
+                    <div
+                        style="background: #fff3cd; color: #856404; padding: 10px; border-radius: 8px; font-size: 0.9em; margin-bottom: 15px;">
+                        💡 You can verify your identity later to post or book rides.
+                    </div>
+
+                    <button type="submit" class="btn btn-secondary btn-block">Register Now</button>
+                </form>
+                <div class="toggle-text">
+                    Already have an account? <a onclick="showLogin()">Login</a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function showLogin() {
+            document.getElementById('register-box').style.display = 'none';
+            document.getElementById('login-box').style.display = 'block';
+        }
+        function showRegister() {
+            document.getElementById('register-box').style.display = 'block';
+            document.getElementById('login-box').style.display = 'none';
+        }
+        function showLoading() {
+            document.getElementById('loading-overlay').style.display = 'flex';
+        }
+    </script>
+</body>
+
+</html>

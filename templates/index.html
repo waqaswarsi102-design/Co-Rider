@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Co-Rider | Share Rides, Save Money</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* CSS is now handled in style.css for better maintenance and consistency */
+    </style>
+
+    <!-- PWA Setup -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/static/service-worker.js').then(registration => {
+            console.log('SW registered: ', registration);
+          }).catch(registrationError => {
+            console.log('SW registration failed: ', registrationError);
+          });
+        });
+      }
+    </script>
+</head>
+
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="/" class="logo">
+            <div class="logo-icon-box">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z" />
+                </svg>
+            </div>
+            <div class="logo-text">
+                <span>Co</span>
+                <span>Rider</span>
+            </div>
+        </a>
+        <div class="nav-links">
+            {% if session.get('user_id') %}
+            <a href="/dashboard">Dashboard</a>
+            <a href="/logout" style="color: #d32f2f;">Logout</a>
+            {% else %}
+            <a href="/login" class="btn btn-primary">Login / Register</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="hero-section fade-in">
+        <div class="floating-icon icon-car">🚗</div>
+        <div class="floating-icon icon-bike">🏍️</div>
+
+        
+        <h1 class="hero-title">Travel Together, Any Way.</h1>
+        <p class="hero-subtitle">Find safe, affordable car and bike rides for your daily commute.</p>
+    </div>
+
+    <!-- Search Box -->
+    <div class="container fade-in" style="position: relative; z-index: 10; margin-top: -60px;">
+        <div class="card search-container">
+            <form action="/search" method="GET" style="display: flex; flex-wrap: wrap; gap: 15px;">
+                <div style="flex: 1; min-width: 250px;">
+                    <input type="text" name="start" placeholder="📍 Leaving from..." value="{{ start or '' }}" required>
+                </div>
+                <div style="flex: 1; min-width: 250px;">
+                    <input type="text" name="waypoints" placeholder="🛤️ Waypoints (Optional)" value="{{ waypoints or '' }}">
+                </div>
+                <div style="flex: 1; min-width: 250px;">
+                    <input type="text" name="end" placeholder="🏁 Going to..." value="{{ end or '' }}" required>
+                </div>
+                {% if session.get('gender') == 'Female' %}
+                <div class="pink-ride-option"
+                    style="width: 100%; display: flex; align-items: center; gap: 10px; margin-bottom: 15px; border: 1px dashed #E91E63; padding: 10px; border-radius: 12px; background: #fff5f8;">
+                    <input type="checkbox" name="pink_ride" id="pink_ride" value="1" style="width: auto; margin: 0;">
+                    <label for="pink_ride" style="color: #E91E63; font-weight: 600; cursor: pointer;">👩 Pink Lady Ride
+                        (Female Only)</label>
+                </div>
+                {% endif %}
+                <button type="submit" class="btn btn-primary btn-block">Find Rides 🔍</button>
+            </form>
+        </div>
+
+        <!-- Available Rides -->
+        {% if searched %}
+        <h3 style="margin-bottom: 20px; color: #333;">
+            {% if rides %}
+            Found {{ rides|length }} ride(s) available
+            {% else %}
+            No rides found for this route yet.
+            <button onclick="createRideAlert()" class="btn btn-primary" style="margin-left: 10px; font-size: 0.9em; padding: 5px 10px;">🔔 Alert Me When Available</button>
+            <script>
+            function createRideAlert() {
+                const urlParams = new URLSearchParams(window.location.search);
+                fetch('/api/ride_alerts', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({start: urlParams.get('start'), end: urlParams.get('end')})
+                }).then(r => r.json()).then(data => {
+                    if(data.status === 'success') alert('Ride alert created successfully!');
+                    else alert('Error: ' + data.error);
+                }).catch(e => alert('Error creating alert. Make sure you are logged in.'));
+            }
+            </script>
+            {% endif %}
+        </h3>
+        {% else %}
+        <h3 style="margin-bottom: 20px; text-align: center; color: #777;">Recently Posted Rides</h3>
+        {% endif %}
+
+        <div class="ride-grid">
+            {% for ride in rides %}
+            <div class="card ride-card fade-in">
+                <span class="ride-price">Rs. {{ ride.price }}</span>
+                <h4 style="margin-bottom: 5px;">
+                    {% if ride.vehicle_type == 'Bike' %}🏍️{% else %}🚗{% endif %}
+                    {{ ride.start_location }} ➝ {{ ride.end_location }}
+                </h4>
+                <p style="color: #666; margin-bottom: 5px;">📅 {{ ride.date_time }}</p>
+                <div
+                    style="display: flex; justify-content: space-between; color: #555; font-size: 0.9em; margin-bottom: 15px;">
+                    <span>📄 Reg: <strong>{{ ride.vehicle_reg_no }}</strong></span>
+                    <span>💺 Seats: <strong>{{ ride.seats_available }}</strong></span>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="font-size: 0.8em; color: #4CAF50;">
+                        ✅ Verified Driver
+                    </div>
+                    {% if session.get('user_id') %}
+                    <!-- Authenticated Actions -->
+                    {% if session['user_id'] == ride.driver_id %}
+                    <a href="/dashboard" class="btn btn-secondary">Manage</a>
+                    {% else %}
+                    <form action="/book_ride" method="POST" style="margin: 0; display: flex; gap: 5px;">
+                        <input type="hidden" name="ride_id" value="{{ ride.ride_id }}">
+                        <input type="number" name="seats_booked" value="1" min="1" max="{{ ride.seats_available }}" style="width: 50px; padding: 5px; border: 1px solid #ddd; border-radius: 4px;">
+                        <button type="submit" class="btn btn-secondary">Book Seat</button>
+                    </form>
+                    {% endif %}
+                    {% else %}
+                    <!-- Guest Action -->
+                    <a href="/login" class="btn btn-primary">Login to Book</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Cookie Consent Banner -->
+    <div id="cookie-banner" style="position: fixed; bottom: 0; left: 0; width: 100%; background: #333; color: white; padding: 15px; text-align: center; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.1);">
+        <p style="margin: 0 0 10px 0;">We use cookies and location services to ensure you get the best experience on our PWA. <a href="#" style="color: #4CAF50; text-decoration: underline;">Privacy Policy</a></p>
+        <button onclick="document.getElementById('cookie-banner').style.display='none'" class="btn btn-primary" style="padding: 5px 20px;">Got it!</button>
+    </div>
+
+</body>
+
+</html>
